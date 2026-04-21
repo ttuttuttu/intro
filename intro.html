@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>트친소 자기소개표 에디터</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --panel-bg: #ffffff;
+            
+            --card-bg: #ffffff;      
+            --card-text: #333333;    
+            --main-color: #1da1f2;   
+            
+            --border-color: #ddd;
+            --preview-width: 900px;
+            --preview-height: 500px;
+        }
+
+        body {
+            font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif;
+            margin: 0;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .main-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            width: 100%;
+        }
+
+        /* [1. 왼쪽 입력 패널] */
+        .input-panel {
+            flex: 1;
+            background-color: var(--panel-bg);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        .input-panel h2 { color: var(--main-color); border-bottom: 2px solid var(--border-color); padding-bottom: 10px; transition: color 0.3s; }
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; font-weight: bold; font-size: 14px; margin-bottom: 5px; color: #333; }
+        .input-control { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; box-sizing: border-box; }
+        textarea.input-control { height: 80px; resize: none; }
+
+        .style-control-box { background-color: #f4f8fa; border: 1px solid #cce5ff; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .color-controls { display: flex; flex-wrap: wrap; gap: 15px; margin-bottom: 10px; }
+        .color-item { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: bold; }
+        .color-picker { cursor: pointer; border: none; width: 35px; height: 35px; padding: 0; border-radius: 4px; }
+        
+        .help-text { font-size: 12px; color: #555; line-height: 1.5; background: #fff; padding: 8px; border-radius: 4px; border: 1px dashed #bbb; margin-top: 5px; }
+        .help-text code { background: #eee; padding: 2px 4px; border-radius: 3px; font-weight: bold; color: #d63384; }
+
+        /* 파일 업로드 버튼 스타일 개선 (클릭 영역 확실하게) */
+        .file-input-wrapper { position: relative; overflow: hidden; display: block; margin-bottom: 10px; }
+        .btn-file-input { background-color: #f4f4f4; border: 1px solid #ccc; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 12px; display: block; color: #333; text-align: center; }
+        .input-control[type="file"] { position: absolute; font-size: 100px; opacity: 0; right: 0; top: 0; bottom: 0; cursor: pointer; width: 100%; height: 100%; }
+
+        .genre-input-section { border: 2px dashed #ccc; padding: 15px; border-radius: 8px; margin-bottom: 20px; background-color: #fafafa; }
+        .char-input-set { border: 1px solid #e0e0e0; padding: 12px; border-radius: 5px; background-color: #fff; margin-bottom: 10px; }
+        .char-input-set input { margin-bottom: 5px; }
+        .char-input-set label { font-size: 13px; color: var(--main-color); margin-bottom: 8px; display: block; }
+
+        .add-btn { background-color: #e1e8ed; color: #14171a; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; margin-top: 10px; width: 100%; transition: 0.2s; }
+        .add-btn:hover { background-color: #ccd6dd; }
+        .add-genre-btn { background-color: var(--main-color); color: white; transition: background-color 0.3s; }
+        .add-genre-btn:hover { opacity: 0.8; }
+
+        #save-btn { background-color: #17bf63; color: white; border: none; padding: 15px 30px; border-radius: 30px; font-size: 18px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        #save-btn:hover { background-color: #15a957; }
+
+        /* [2. 오른쪽 미리보기 패널] */
+        .preview-panel { flex-shrink: 0; }
+        
+        #intro-form-preview {
+            width: var(--preview-width);
+            height: var(--preview-height);
+            background-color: var(--card-bg); 
+            color: var(--card-text);         
+            display: flex;
+            padding: 30px;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .p-left {
+            flex: 0 0 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            border-right: 2px solid rgba(128, 128, 128, 0.2);
+            padding-right: 20px;
+            margin-right: 20px;
+        }
+
+        .p-profile-pic-container {
+            width: 140px;
+            height: 140px;
+            border: 3px solid var(--border-color);
+            border-radius: 50%;
+            overflow: hidden;
+            background-color: rgba(128, 128, 128, 0.1); 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .p-profile-pic-container img { width: 100%; height: 100%; object-fit: cover; display: none; }
+        .placeholder { font-size: 12px; opacity: 0.5; }
+
+        .p-nickname { font-size: 22px; font-weight: bold; width: 100%; text-align: center; }
+        .p-intro { font-size: 13px; line-height: 1.5; width: 100%; white-space: pre-wrap; word-break: keep-all; opacity: 0.9; }
+
+        .p-intro strong, .p-nickname strong, .p-genre-name strong { font-weight: 900; }
+        .p-intro .highlight, .p-nickname .highlight { color: var(--main-color); font-weight: bold; }
+
+        .p-right { flex: 1; display: flex; flex-direction: column; gap: 15px; }
+        .p-genre-section { flex: 1; display: flex; flex-direction: column; }
+        
+        .p-genre-name { font-size: 18px; font-weight: 900; margin-bottom: 10px; padding-left: 5px; border-left: 4px solid var(--main-color); }
+
+        .p-char-cards-container { display: flex; gap: 15px; flex: 1; }
+        .p-char-card { flex: 1; display: flex; flex-direction: column; max-width: calc(33.33% - 10px); }
+
+        .p-char-pic { 
+            width: 100%; 
+            height: 130px; 
+            background-color: rgba(128, 128, 128, 0.1); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            overflow: hidden; 
+            border-radius: 4px 4px 0 0; 
+        }
+        .p-char-pic img { width: 100%; height: 100%; object-fit: cover; display: none; }
+
+        .p-char-info { 
+            border-bottom: 3px solid rgba(128, 128, 128, 0.3); 
+            padding: 8px 0 2px 0; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            gap: 3px; 
+        }
+        .p-char-name { font-size: 15px; font-weight: bold; min-height: 18px; text-align: center; width: 100%; }
+        .p-char-bias { font-size: 12px; font-weight: bold; min-height: 14px; text-align: center; width: 100%; opacity: 0.7; }
+
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="input-panel">
+        <h2>✎ 자기소개표 작성</h2>
+        
+        <div class="style-control-box">
+            <div class="color-controls">
+                <label class="color-item">🖼️ 배경: <input type="color" id="bg-color-picker" class="color-picker" value="#ffffff"></label>
+                <label class="color-item">📝 글자: <input type="color" id="text-color-picker" class="color-picker" value="#333333"></label>
+                <label class="color-item">✨ 포인트: <input type="color" id="theme-color-picker" class="color-picker" value="#1da1f2"></label>
+            </div>
+            <div class="help-text">
+                💡 <b>글자 강조:</b> 양옆에 <code>**</code>(굵게) 또는 <code>!!</code>(포인트색) 입력
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>프로필 사진</label>
+            <div class="file-input-wrapper">
+                <span class="btn-file-input">📸 사진 선택</span>
+                <input type="file" id="in-profile-pic" class="input-control" accept="image/*">
+            </div>
+        </div>
+        <div class="input-group"><input type="text" id="in-nickname" class="input-control" placeholder="닉네임"></div>
+        <div class="input-group"><textarea id="in-intro" class="input-control" placeholder="소개글"></textarea></div>
+
+        <div class="genre-input-section" id="input-g1">
+            <label>장르 1</label>
+            <input type="text" id="in-g1-name" class="input-control" placeholder="장르명" style="margin-bottom:10px;">
+            <div id="input-g1-chars">
+                <div class="char-input-set" id="in-g1-c1">
+                    <label>캐릭터 1</label>
+                    <div class="file-input-wrapper">
+                        <span class="btn-file-input">📸 사진 선택</span>
+                        <input type="file" id="in-g1-c1-pic" class="input-control" accept="image/*">
+                    </div>
+                    <input type="text" id="in-g1-c1-name" class="input-control" placeholder="캐릭터명">
+                    <input type="text" id="in-g1-c1-bias" class="input-control" placeholder="성향">
+                </div>
+                <div class="char-input-set" id="in-g1-c2" style="display:none;">
+                    <label>캐릭터 2</label>
+                    <div class="file-input-wrapper">
+                        <span class="btn-file-input">📸 사진 선택</span>
+                        <input type="file" id="in-g1-c2-pic" class="input-control" accept="image/*">
+                    </div>
+                    <input type="text" id="in-g1-c2-name" class="input-control" placeholder="캐릭터명">
+                    <input type="text" id="in-g1-c2-bias" class="input-control" placeholder="성향">
+                </div>
+                <div class="char-input-set" id="in-g1-c3" style="display:none;">
+                    <label>캐릭터 3</label>
+                    <div class="file-input-wrapper">
+                        <span class="btn-file-input">📸 사진 선택</span>
+                        <input type="file" id="in-g1-c3-pic" class="input-control" accept="image/*">
+                    </div>
+                    <input type="text" id="in-g1-c3-name" class="input-control" placeholder="캐릭터명">
+                    <input type="text" id="in-g1-c3-bias" class="input-control" placeholder="성향">
+                </div>
+            </div>
+            <button class="add-btn" id="btn-add-c-g1">+ 캐릭터 추가</button>
+        </div>
+
+        <div class="genre-input-section" id="input-g2" style="display:none;">
+            <label>장르 2</label>
+            <input type="text" id="in-g2-name" class="input-control" placeholder="장르명" style="margin-bottom:10px;">
+            <div id="input-g2-chars">
+                <div class="char-input-set" id="in-g2-c1">
+                    <label>캐릭터 1</label>
+                    <div class="file-input-wrapper">
+                        <span class="btn-file-input">📸 사진 선택</span>
+                        <input type="file" id="in-g2-c1-pic" class="input-control" accept="image/*">
+                    </div>
+                    <input type="text" id="in-g2-c1-name" class="input-control" placeholder="캐릭터명">
+                    <input type="text" id="in-g2-c1-bias" class="input-control" placeholder="성향">
+                </div>
+                <div class="char-input-set" id="in-g2-c2" style="display:none;">
+                    <label>캐릭터 2</label>
+                    <div class="file-input-wrapper">
+                        <span class="btn-file-input">📸 사진 선택</span>
+                        <input type="file" id="in-g2-c2-pic" class="input-control" accept="image/*">
+                    </div>
+                    <input type="text" id="in-g2-c2-name" class="input-control" placeholder="캐릭터명">
+                    <input type="text" id="in-g2-c2-bias" class="input-control" placeholder="성향">
+                </div>
+                <div class="char-input-set" id="in-g2-c3" style="display:none;">
+                    <label>캐릭터 3</label>
+                    <div class="file-input-wrapper">
+                        <span class="btn-file-input">📸 사진 선택</span>
+                        <input type="file" id="in-g2-c3-pic" class="input-control" accept="image/*">
+                    </div>
+                    <input type="text" id="in-g2-c3-name" class="input-control" placeholder="캐릭터명">
+                    <input type="text" id="in-g2-c3-bias" class="input-control" placeholder="성향">
+                </div>
+            </div>
+            <button class="add-btn" id="btn-add-c-g2">+ 캐릭터 추가</button>
+        </div>
+        <button class="add-btn add-genre-btn" id="btn-add-genre">+ 장르 추가</button>
+
+        <button id="save-btn">이미지로 캡처하기 📸</button>
+    </div>
+
+    <div class="preview-panel">
+        <div id="intro-form-preview">
+            <div class="p-left">
+                <div class="p-profile-pic-container"><span class="placeholder">사진</span><img id="p-profile-pic-img"></div>
+                <div id="p-nickname" class="p-nickname"></div>
+                <div id="p-intro" class="p-intro"></div>
+            </div>
+            <div class="p-right">
+                <div class="p-genre-section" id="preview-g1">
+                    <div id="p-g1-name" class="p-genre-name"></div>
+                    <div class="p-char-cards-container">
+                        <div class="p-char-card" id="preview-g1-c1"><div class="p-char-pic"><span class="placeholder">사진</span><img id="p-g1-c1-pic-img"></div><div class="p-char-info"><div id="p-g1-c1-name" class="p-char-name"></div><div id="p-g1-c1-bias" class="p-char-bias"></div></div></div>
+                        <div class="p-char-card" id="preview-g1-c2" style="display:none;"><div class="p-char-pic"><span class="placeholder">사진</span><img id="p-g1-c2-pic-img"></div><div class="p-char-info"><div id="p-g1-c2-name" class="p-char-name"></div><div id="p-g1-c2-bias" class="p-char-bias"></div></div></div>
+                        <div class="p-char-card" id="preview-g1-c3" style="display:none;"><div class="p-char-pic"><span class="placeholder">사진</span><img id="p-g1-c3-pic-img"></div><div class="p-char-info"><div id="p-g1-c3-name" class="p-char-name"></div><div id="p-g1-c3-bias" class="p-char-bias"></div></div></div>
+                    </div>
+                </div>
+                <div class="p-genre-section" id="preview-g2" style="display:none;">
+                    <div id="p-g2-name" class="p-genre-name"></div>
+                    <div class="p-char-cards-container">
+                        <div class="p-char-card" id="preview-g2-c1"><div class="p-char-pic"><span class="placeholder">사진</span><img id="p-g2-c1-pic-img"></div><div class="p-char-info"><div id="p-g2-c1-name" class="p-char-name"></div><div id="p-g2-c1-bias" class="p-char-bias"></div></div></div>
+                        <div class="p-char-card" id="preview-g2-c2" style="display:none;"><div class="p-char-pic"><span class="placeholder">사진</span><img id="p-g2-c2-pic-img"></div><div class="p-char-info"><div id="p-g2-c2-name" class="p-char-name"></div><div id="p-g2-c2-bias" class="p-char-bias"></div></div></div>
+                        <div class="p-char-card" id="preview-g2-c3" style="display:none;"><div class="p-char-pic"><span class="placeholder">사진</span><img id="p-g2-c3-pic-img"></div><div class="p-char-info"><div id="p-g2-c3-name" class="p-char-name"></div><div id="p-g2-c3-bias" class="p-char-bias"></div></div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 테마 연동
+    document.getElementById('bg-color-picker').addEventListener('input', (e) => document.documentElement.style.setProperty('--card-bg', e.target.value));
+    document.getElementById('text-color-picker').addEventListener('input', (e) => document.documentElement.style.setProperty('--card-text', e.target.value));
+    document.getElementById('theme-color-picker').addEventListener('input', (e) => document.documentElement.style.setProperty('--main-color', e.target.value));
+
+    // 텍스트/이미지 연동
+    function syncText(inputId, previewId) {
+        document.getElementById(inputId).addEventListener('input', (e) => {
+            let text = e.target.value.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/!!(.*?)!!/g, '<span class="highlight">$1</span>');
+            document.getElementById(previewId).innerHTML = text;
+        });
+    }
+    function syncImage(inputId, imgPreviewId) {
+        document.getElementById(inputId).addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const imgEl = document.getElementById(imgPreviewId);
+                    imgEl.src = event.target.result;
+                    imgEl.style.display = 'block';
+                    if(imgEl.parentElement.querySelector('.placeholder')) imgEl.parentElement.querySelector('.placeholder').style.display = 'none';
+                }
+                reader.readAsDataURL(file);
+            }
+        });
+    }
+
+    syncText('in-nickname', 'p-nickname'); syncText('in-intro', 'p-intro'); syncImage('in-profile-pic', 'p-profile-pic-img');
+    const genres = [1, 2]; const chars = [1, 2, 3];
+    genres.forEach(g => {
+        syncText(`in-g${g}-name`, `p-g${g}-name`);
+        chars.forEach(c => { syncText(`in-g${g}-c${c}-name`, `p-g${g}-c${c}-name`); syncText(`in-g${g}-c${c}-bias`, `p-g${g}-c${c}-bias`); syncImage(`in-g${g}-c${c}-pic`, `p-g${g}-c${c}-pic-img`); });
+    });
+
+    // 동적 추가
+    let g1Chars = 1, g2Chars = 1, genreCount = 1;
+    document.getElementById('btn-add-c-g1').addEventListener('click', () => { if (g1Chars < 3) { g1Chars++; document.getElementById(`in-g1-c${g1Chars}`).style.display = 'block'; document.getElementById(`preview-g1-c${g1Chars}`).style.display = 'flex'; if (g1Chars === 3) document.getElementById('btn-add-c-g1').style.display = 'none'; } });
+    document.getElementById('btn-add-c-g2').addEventListener('click', () => { if (g2Chars < 3) { g2Chars++; document.getElementById(`in-g2-c${g2Chars}`).style.display = 'block'; document.getElementById(`preview-g2-c${g2Chars}`).style.display = 'flex'; if (g2Chars === 3) document.getElementById('btn-add-c-g2').style.display = 'none'; } });
+    document.getElementById('btn-add-genre').addEventListener('click', () => { if (genreCount < 2) { genreCount++; document.getElementById('input-g2').style.display = 'block'; document.getElementById('preview-g2').style.display = 'flex'; document.getElementById('btn-add-genre').style.display = 'none'; } });
+
+    // 캡처 저장 기능 (안전장치 포함)
+    document.getElementById('save-btn').addEventListener('click', () => {
+        const previewForm = document.getElementById('intro-form-preview');
+        const saveBtn = document.getElementById('save-btn');
+        const originalText = saveBtn.innerText;
+        
+        saveBtn.innerText = "이미지 캡처 중... ⏳";
+        saveBtn.style.backgroundColor = "#888";
+        saveBtn.disabled = true;
+
+        html2canvas(previewForm, {
+            scale: 2, 
+            backgroundColor: null, 
+            useCORS: true
+        }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            
+            try {
+                const link = document.createElement('a');
+                link.href = imgData;
+                link.download = 'my_intro_card.png';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            } catch (error) {
+                console.error("자동 다운로드 실패:", error);
+            }
+
+            // [안전장치] 화면 하단에 이미지 출력
+            let resultArea = document.getElementById('result-image-area');
+            if (!resultArea) {
+                resultArea = document.createElement('div');
+                resultArea.id = 'result-image-area';
+                resultArea.style.marginTop = '20px';
+                resultArea.style.padding = '15px';
+                resultArea.style.backgroundColor = '#f8f9fa';
+                resultArea.style.border = '2px solid #1da1f2';
+                resultArea.style.borderRadius = '8px';
+                resultArea.style.textAlign = 'center';
+                
+                const helpText = document.createElement('p');
+                helpText.innerHTML = "✅ <b>이미지가 완성되었습니다!</b><br>자동 저장이 안 되었다면 아래 이미지를 <b>우클릭</b>해서 저장해주세요.";
+                helpText.style.margin = '0 0 10px 0';
+                resultArea.appendChild(helpText);
+                
+                const resultImg = document.createElement('img');
+                resultImg.id = 'final-result-img';
+                resultImg.style.maxWidth = '100%';
+                resultImg.style.boxShadow = '0 2px 8px rgba(0,0,0,0.2)';
+                resultArea.appendChild(resultImg);
+                
+                document.querySelector('.input-panel').appendChild(resultArea);
+            }
+            
+            document.getElementById('final-result-img').src = imgData;
+
+            saveBtn.innerText = originalText;
+            saveBtn.style.backgroundColor = "#17bf63";
+            saveBtn.disabled = false;
+            
+        }).catch(err => {
+            alert("이미지 생성 중 오류가 발생했습니다.");
+            console.error(err);
+            saveBtn.innerText = originalText;
+            saveBtn.style.backgroundColor = "#17bf63";
+            saveBtn.disabled = false;
+        });
+    });
+</script>
+
+</body>
+</html>
